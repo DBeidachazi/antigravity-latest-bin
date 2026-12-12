@@ -1,11 +1,11 @@
-# Auto-retry failed AUR workflows up to 3 attempts
-name: Retry AUR Workflows
+# Re-run a failed package update. Those workflows do not push to the AUR.
+name: Retry Package Workflows
 
 on:
   workflow_run:
     workflows:
-      - Update AUR Package
-      - Bump Package Release
+      - Update Package
+      - Bump Package
     types:
       - completed
 
