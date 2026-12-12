@@ -1,4 +1,5 @@
 name: Update AUR Package
+# 继续检测上游版本并推送 AUR，同时把构建好的包发布到固定的 pacman Release。
 
 on:
   schedule:
@@ -11,6 +12,11 @@ on:
         required: false
         type: boolean
         default: false
+      force_publish:
+        description: '即使版本未变，也重新构建并覆盖 pacman 仓库 Release'
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - master
@@ -19,6 +25,7 @@ on:
       - .github/workflows/update-aur.yml
 
 permissions:
+  # contents: write 用于回写 PKGBUILD，并用 --clobber 创建/覆盖 Release「repo」上的附件
   contents: write
   actions: write
 
@@ -97,10 +104,20 @@ jobs:
 
           X86_64_B2=$(b2sum "$X86_64_TAR" | awk '{print $1}')
           AARCH64_B2=$(b2sum "$AARCH64_TAR" | awk '{print $1}')
-          rm -rf "$WORK_DIR"
 
+          # 保留压缩包，供下一步在 Arch 容器里构建 pacman 包时复用。
           bash .github/scripts/update-package-metadata.sh \
             "$VERSION" "$BUILD_ID" "$X86_64_B2" "$AARCH64_B2"
+
+      - name: Publish pacman repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_PUBLISH: ${{ inputs.force_publish == true && 'true' || 'false' }}
+          PREFETCHED_SOURCES: ${{ runner.temp }}/antigravity-downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/publish-pacman-repo.sh
 
       - name: Setup SSH for AUR
         shell: bash

@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  # contents: write 用于回写 PKGBUILD，并用 --clobber 覆盖 Release「repo」上的附件
   contents: write
   actions: write
 
@@ -42,6 +43,14 @@ jobs:
           echo "软件包版本: ${VERSION}-${CURRENT_PKGREL} -> ${VERSION}-${NEW_PKGREL}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "pkgrel=$NEW_PKGREL" >> "$GITHUB_OUTPUT"
+
+      - name: Publish pacman repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/publish-pacman-repo.sh
 
       - name: Setup SSH for AUR
         shell: bash
