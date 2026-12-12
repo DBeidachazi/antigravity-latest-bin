@@ -1,5 +1,6 @@
-name: Update AUR Package
-# 继续检测上游版本并推送 AUR，同时把构建好的包发布到固定的 pacman Release。
+name: Update Package
+# 检测上游版本，回写 GitHub 上的 PKGBUILD，并发布到固定的 pacman Release。
+# 不再克隆或推送 AUR。
 
 on:
   schedule:
@@ -27,7 +28,6 @@ on:
 permissions:
   # contents: write 用于回写 PKGBUILD，并用 --clobber 创建/覆盖 Release「repo」上的附件
   contents: write
-  actions: write
 
 concurrency:
   group: antigravity-latest-bin-aur-update
@@ -118,75 +118,6 @@ jobs:
         run: |
           set -euo pipefail
           bash .github/scripts/publish-pacman-repo.sh
-
-      - name: Setup SSH for AUR
-        shell: bash
-        run: |
-          set -euo pipefail
-          unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
-
-          mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.AUR_SSH_PRIVATE_KEY }}" > ~/.ssh/aur
-          chmod 600 ~/.ssh/aur
-
-          for attempt in 1 2 3; do
-            if ssh-keyscan -t ed25519 aur.archlinux.org >> ~/.ssh/known_hosts 2>/dev/null; then
-              break
-            fi
-            echo "ssh-keyscan 失败 (第 ${attempt}/3 次尝试)" >&2
-            if (( attempt < 3 )); then sleep $((attempt * 5)); continue; fi
-            exit 1
-          done
-
-          cat >> ~/.ssh/config << 'EOF'
-          Host aur.archlinux.org
-            IdentityFile ~/.ssh/aur
-            User aur
-            AddressFamily inet
-          EOF
-          chmod 600 ~/.ssh/config
-
-      - name: Sync to AUR
-        shell: bash
-        run: |
-          set -euo pipefail
-          unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
-
-          FINAL_VERSION=$(sed -n 's/^pkgver=//p' PKGBUILD)
-          FINAL_PKGREL=$(sed -n 's/^pkgrel=//p' PKGBUILD)
-          AUR_DIR="$RUNNER_TEMP/aur-repo"
-
-          for attempt in 1 2 3; do
-            rm -rf "$AUR_DIR"
-            if git clone ssh://aur@aur.archlinux.org/antigravity-latest-bin.git "$AUR_DIR"; then
-              break
-            fi
-            echo "AUR 仓库克隆失败 (第 ${attempt}/3 次尝试)" >&2
-            if (( attempt < 3 )); then sleep $((attempt * 10)); continue; fi
-            exit 1
-          done
-
-          cp PKGBUILD .SRCINFO antigravity.desktop antigravity.png "$AUR_DIR/"
-          cd "$AUR_DIR"
-          git config user.name "GitHub Actions Bot"
-          git config user.email "actions@github.com"
-          git add PKGBUILD .SRCINFO antigravity.desktop antigravity.png
-
-          if git diff --staged --quiet; then
-            echo "AUR 仓库已是最新 (${FINAL_VERSION}-${FINAL_PKGREL})，无需推送"
-            exit 0
-          fi
-
-          git commit -m "upgpkg: antigravity-latest-bin ${FINAL_VERSION}-${FINAL_PKGREL}"
-          for attempt in 1 2 3; do
-            if git push origin master; then
-              echo "AUR 已成功更新到 ${FINAL_VERSION}-${FINAL_PKGREL}"
-              exit 0
-            fi
-            echo "AUR 推送失败 (第 ${attempt}/3 次尝试)" >&2
-            if (( attempt < 3 )); then sleep $((attempt * 10)); continue; fi
-            exit 1
-          done
 
       - name: Commit to GitHub
         shell: bash
