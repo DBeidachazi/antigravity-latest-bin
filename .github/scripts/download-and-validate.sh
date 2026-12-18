@@ -36,10 +36,11 @@ for attempt in 1 2 3; do
     else
       list_file="${partial}.list"
       rm -f "$list_file"
+      # 2.42.0 renamed the top-level launcher to antigravity-app; older tarballs still ship antigravity.
       if ! tar -tzf "$partial" > "$list_file"; then
         echo "错误: ${label} tar.gz 归档损坏" >&2
-      elif ! grep -Eq '^Antigravity-[^/]+/antigravity(-app)?$' "$list_file"; then
-        echo "错误: ${label} 缺少 Antigravity-*/antigravity(-app) 可执行文件" >&2
+      elif ! grep -Eq '^Antigravity-[^/]+/(antigravity-app|antigravity)$' "$list_file"; then
+        echo "错误: ${label} 缺少 Antigravity-*/antigravity-app 或 Antigravity-*/antigravity 可执行文件" >&2
       else
         rm -f "$list_file"
         mv "$partial" "$output"
