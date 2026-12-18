@@ -52,7 +52,12 @@ package() {
     cp -a Antigravity-*/ "$pkgdir/opt/Antigravity"
 
     install -d "$pkgdir/usr/bin"
-    ln -s /opt/Antigravity/antigravity "$pkgdir/usr/bin/antigravity"
+    # Upstream renamed the binary to antigravity-app in 2.42.0
+    if [[ -f "$pkgdir/opt/Antigravity/antigravity-app" ]]; then
+        ln -s /opt/Antigravity/antigravity-app "$pkgdir/usr/bin/antigravity"
+    else
+        ln -s /opt/Antigravity/antigravity "$pkgdir/usr/bin/antigravity"
+    fi
 
     install -d "$pkgdir/usr/share/licenses/$pkgname"
     ln -s /opt/Antigravity/LICENSE.electron.txt -t "$pkgdir/usr/share/licenses/$pkgname"
