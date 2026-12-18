@@ -52,12 +52,19 @@ package() {
     cp -a Antigravity-*/ "$pkgdir/opt/Antigravity"
 
     install -d "$pkgdir/usr/bin"
-    # Upstream renamed the binary to antigravity-app in 2.42.0
+    # 2.42.0 renamed the launcher to antigravity-app. Older releases still
+    # ship antigravity. /usr/bin/antigravity stays the stable command name.
+    local launcher=""
     if [[ -f "$pkgdir/opt/Antigravity/antigravity-app" ]]; then
-        ln -s /opt/Antigravity/antigravity-app "$pkgdir/usr/bin/antigravity"
-    else
-        ln -s /opt/Antigravity/antigravity "$pkgdir/usr/bin/antigravity"
+        launcher=antigravity-app
+    elif [[ -f "$pkgdir/opt/Antigravity/antigravity" ]]; then
+        launcher=antigravity
     fi
+    if [[ -z "$launcher" || ! -x "$pkgdir/opt/Antigravity/$launcher" ]]; then
+        echo "错误: 缺少可执行文件 /opt/Antigravity/antigravity-app 或 /opt/Antigravity/antigravity" >&2
+        return 1
+    fi
+    ln -s "/opt/Antigravity/${launcher}" "$pkgdir/usr/bin/antigravity"
 
     install -d "$pkgdir/usr/share/licenses/$pkgname"
     ln -s /opt/Antigravity/LICENSE.electron.txt -t "$pkgdir/usr/share/licenses/$pkgname"
